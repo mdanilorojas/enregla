@@ -54,6 +54,14 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 #app{position:fixed;inset:0}
 #scene{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
 #scene.dragging{cursor:grabbing}
+#scene.orbiting{cursor:move}
+#navHint{position:absolute;left:50%;bottom:auto;top:74px;transform:translateX(-50%);z-index:23;
+  display:flex;align-items:center;gap:14px;font-size:11px;color:var(--gris2);
+  background:var(--card);border:1px solid var(--hairline);border-radius:980px;padding:7px 16px;
+  box-shadow:var(--sombra);backdrop-filter:blur(20px) saturate(1.8);
+  opacity:0;pointer-events:none;transition:opacity .6s}
+#navHint.on{opacity:1}
+#navHint b{font-weight:600;color:var(--tinta)}
 #vignette{display:none}
 
 /* ---------- barra superior ---------- */
@@ -209,6 +217,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 .callout::after{content:'';position:absolute;left:-2px;bottom:-16px;width:5px;height:5px;border-radius:50%;
   background:currentColor}
 .callout .cname{display:block;padding-left:8px;border-left:1px solid currentColor}
+.callout .cname .full{display:none}
+.callout:hover .cname .full,.callout.sel .cname .full{display:inline}
+.callout:hover{z-index:3}
 .callout .cst{display:block;padding-left:8px;border-left:1px solid currentColor;font-size:8px;opacity:.7}
 .callout.show{opacity:1}
 .callout.c-ok{color:var(--verde)}
@@ -267,6 +278,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 .route.res .rv{color:var(--ambar)}
 .route.nogo .rv{color:var(--riesgo)}
 .route .refs{font-family:var(--mono);font-size:8.5px;color:var(--gris3);margin-top:6px}
+.route p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-height:820px){
+  .route p{-webkit-line-clamp:2}
+  #verdict .stamp-row{padding:12px 16px}
+}
 .route.rec::after{content:'Recomendada';position:absolute;top:9px;right:10px;font-size:9px;font-weight:600;
   letter-spacing:0;color:var(--ambar);background:var(--ambar-fill);border-radius:980px;padding:2px 8px}
 
@@ -406,6 +422,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
     <button data-st="resultado">Resultado</button>
     <button data-st="error">Error</button>
   </nav>
+
+  <div id="navHint"><span><b>Arrastra</b> para mover el plano</span><span><b>Shift</b> + arrastra para girar</span><span><b>Rueda</b> para acercar</span></div>
 
   <div id="zoomCtl" role="group" aria-label="Zoom de la escena">
     <button id="zoomIn" aria-label="Acercar">+</button>
@@ -848,72 +866,164 @@ Object.values(modules).forEach(M=>{
 });
 
 /* ============================== CÁMARA ============================== */
+/* Navegación: arrastrar = mover el lienzo (pan) · Shift o botón derecho = orbitar
+   · rueda / pinza / botones = zoom · ◎ = encuadrar la obra completa */
 let theta=.65,phi=1.12,radius=46;
 const target=new THREE.Vector3(0,2.2,0);
 const camGoal={theta:.65,phi:1.12,radius:46,target:new THREE.Vector3(0,2.2,0)};
-let dragging=false,px=0,py=0,lastInteract=-99;
+let dragging=false,orbiting=false,px=0,py=0,lastInteract=-99;
+const RMIN=10,RMAX=140;
 
-const touches=new Map();let pinchDist=0;
+/* extensión real de la obra, medida una sola vez */
+const SITE_BOX=new THREE.Box3();
+['edificio','clarif','rack','reservorio','grua'].forEach(k=>SITE_BOX.expandByObject(modules[k].group));
+const SITE_CENTER=SITE_BOX.getCenter(new THREE.Vector3());
+const SITE_RADIUS=SITE_BOX.getBoundingSphere(new THREE.Sphere()).radius;
+
+/* rectángulo libre de paneles, en píxeles (cacheado por frame) */
+let _fr=null;
+function invalidateRect(){_fr=null}
+addEventListener('transitionend',invalidateRect,true);
+function freeRect(){
+  if(_fr)return _fr;
+  const w=innerWidth,h=innerHeight,m=16;
+  let L=0,R=w,T=58,B=h;
+  const vis=el=>el&&parseFloat(getComputedStyle(el).opacity)>.05&&el.offsetParent!==null;
+  // un panel solo bloquea el costado si es alto; plegado deja pasar la obra por debajo
+  [ledger,logEl,drawer,steelPanel].forEach(el=>{
+    if(!vis(el))return;
+    const r=el.getBoundingClientRect();
+    if(r.right>w*.6)return;
+    if(r.height>h*.42)L=Math.max(L,r.right+m);
+    else T=Math.max(T,Math.min(r.bottom+m,h*.3));
+  });
+  if(vis(cajetin)){const r=cajetin.getBoundingClientRect();
+    if(r.height>h*.28)R=Math.min(R,r.left-m);else B=Math.min(B,r.top-m)}
+  if(vis(verdictEl)){const r=verdictEl.getBoundingClientRect();B=Math.min(B,r.top-m)}
+  if(vis(steelBtn)){const r=steelBtn.getBoundingClientRect();B=Math.min(B,r.top-m)}
+  if(R-L<240){L=0;R=w}          // si no queda espacio, usar todo el ancho
+  if(B-T<220){T=58;B=h}
+  return _fr={L,R,T,B,cx:(L+R)/2,cy:(T+B)/2,w:R-L,h:B-T};
+}
+/* unidades de mundo por píxel a la distancia actual */
+function worldPerPx(r){
+  return 2*Math.tan(camera.fov*Math.PI/360)*(r||camGoal.radius)/innerHeight;
+}
+/* vectores de pantalla de la cámara, derivados del objetivo actual */
+const _right=new THREE.Vector3(),_up=new THREE.Vector3(),
+      _eye=new THREE.Vector3(),_m=new THREE.Matrix4(),_UP=new THREE.Vector3(0,1,0);
+function camAxes(){
+  const g=camGoal;
+  _eye.set(g.target.x+g.radius*Math.sin(g.phi)*Math.sin(g.theta),
+           g.target.y+g.radius*Math.cos(g.phi),
+           g.target.z+g.radius*Math.sin(g.phi)*Math.cos(g.theta));
+  _m.lookAt(_eye,g.target,_UP);
+  _right.setFromMatrixColumn(_m,0);
+  _up.setFromMatrixColumn(_m,1);
+}
+
+/* encuadra la obra completa dentro del espacio libre de paneles */
+function fitView(box){
+  const b=box||SITE_BOX;
+  const c=b.getCenter(new THREE.Vector3());
+  const F=freeRect();
+  camGoal.phi=1.1;
+  camGoal.target.copy(c);
+  camAxes();
+  // distancia mínima que mete las 8 esquinas de la obra dentro del hueco libre
+  const fwd=new THREE.Vector3().subVectors(camGoal.target,_eye).normalize();
+  const t=Math.tan(camera.fov*Math.PI/360);
+  const tY=t*Math.max(.22,F.h/innerHeight);
+  const tX=t*camera.aspect*Math.max(.22,F.w/innerWidth);
+  const v=new THREE.Vector3();let d=RMIN;
+  for(let i=0;i<8;i++){
+    v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).sub(c);
+    const z=v.dot(fwd);
+    d=Math.max(d,Math.abs(v.dot(_right))/tX-z,Math.abs(v.dot(_up))/tY-z);
+  }
+  const rad=Math.min(RMAX,Math.max(RMIN,d*1.04));
+  camGoal.radius=rad;
+  // desplaza el centro para que la obra quede centrada en el hueco libre
+  const wpp=worldPerPx(rad);
+  camGoal.target.addScaledVector(_right,-(F.cx-innerWidth/2)*wpp);
+  camGoal.target.addScaledVector(_up,(F.cy-innerHeight/2)*wpp);
+  lastInteract=clockTime;
+}
+
+/* ---------- puntero: arrastrar mueve el lienzo ---------- */
+const touches=new Map();let pinchDist=0,twoStart=null;
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
   canvas.setPointerCapture(e.pointerId);
-  if(touches.size===2){const a=[...touches.values()];pinchDist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);dragging=false}
-  else{dragging=true;px=e.clientX;py=e.clientY;canvas.classList.add('dragging')}
+  if(touches.size===2){
+    const a=[...touches.values()];
+    pinchDist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+    twoStart={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+    dragging=false;canvas.classList.remove('dragging');return;
+  }
+  dragging=true;
+  orbiting=e.shiftKey||e.button===2||e.button===1;
+  px=e.clientX;py=e.clientY;
+  canvas.classList.add(orbiting?'orbiting':'dragging');
 });
-function endPointer(e){touches.delete(e.pointerId);if(touches.size<2)pinchDist=0;
-  if(touches.size===0){dragging=false;canvas.classList.remove('dragging')}}
+function endPointer(e){
+  touches.delete(e.pointerId);
+  if(touches.size<2){pinchDist=0;twoStart=null}
+  if(touches.size===0){dragging=false;orbiting=false;canvas.classList.remove('dragging','orbiting')}
+}
 addEventListener('pointerup',endPointer);
 addEventListener('pointercancel',endPointer);
 addEventListener('pointermove',e=>{
   if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(touches.size===2){ // pinch para zoom
-    const a=[...touches.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
-    if(pinchDist>0&&d>0)camGoal.radius=Math.min(110,Math.max(16,camGoal.radius*pinchDist/d));
-    pinchDist=d;lastInteract=clockTime;return;
+  if(touches.size===2){ // dos dedos: pinza para zoom + arrastre para orbitar
+    const a=[...touches.values()];
+    const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+    const c={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+    if(pinchDist>0&&d>0)camGoal.radius=Math.min(RMAX,Math.max(RMIN,camGoal.radius*pinchDist/d));
+    if(twoStart){
+      camGoal.theta-=(c.x-twoStart.x)*.004;
+      camGoal.phi=Math.min(1.45,Math.max(.2,camGoal.phi-(c.y-twoStart.y)*.003));
+    }
+    pinchDist=d;twoStart=c;lastInteract=clockTime;return;
   }
   if(!dragging)return;
-  camGoal.theta-=(e.clientX-px)*.005;
-  camGoal.phi=Math.min(1.42,Math.max(.35,camGoal.phi-(e.clientY-py)*.004));
+  const dx=e.clientX-px,dy=e.clientY-py;
+  if(orbiting){
+    camGoal.theta-=dx*.005;
+    camGoal.phi=Math.min(1.45,Math.max(.2,camGoal.phi-dy*.004));
+  }else{            // pan: la obra sigue a la mano
+    camAxes();
+    const wpp=worldPerPx();
+    camGoal.target.addScaledVector(_right,-dx*wpp);
+    camGoal.target.addScaledVector(_up,dy*wpp);
+  }
   px=e.clientX;py=e.clientY;lastInteract=clockTime;
 });
 canvas.addEventListener('wheel',e=>{
   e.preventDefault();
-  camGoal.radius=Math.min(110,Math.max(16,camGoal.radius+e.deltaY*.06));
+  const f=Math.exp((e.deltaMode===1?e.deltaY*16:e.deltaY)*.0016);
+  camGoal.radius=Math.min(RMAX,Math.max(RMIN,camGoal.radius*f));
   lastInteract=clockTime;
 },{passive:false});
 
-const SITE=new THREE.Vector3(0,2.2,0);
+/* durante el análisis la cámara no se mueve: la obra completa siempre visible */
 function focusModule(key,gentle){
+  if(gentle)return;
   const M=modules[key];
-  if(gentle){ // durante el análisis: mantener la obra completa encuadrada
-    camGoal.target.lerpVectors(SITE,M.center,.4);
-    camGoal.radius=46;camGoal.phi=1.08;
-  }else{
-    camGoal.target.copy(M.center);
-    camGoal.radius=Math.max(22,M.radius*3.1);
-    camGoal.phi=1.05;
-  }
-  lastInteract=clockTime;
+  const b=new THREE.Box3().expandByObject(M.group);
+  fitView(b);
 }
-function focusSite(){
-  camGoal.target.copy(SITE);camGoal.radius=46;camGoal.phi=1.1;
-}
-/* desplaza el centro de proyección para compensar el panel izquierdo */
-function updateViewOffset(){
-  const w=innerWidth,h=innerHeight;
-  let dx=0;
-  if(w>1100){
-    const left=state==='analizando'?logEl:(state==='resultado'?ledger:null);
-    if(left&&!left.classList.contains('min'))dx=172;
-  }
-  camera.setViewOffset(w,h,-dx,0,w,h);
-}
+function focusSite(){fitView()}
 function syncTogs(){
   document.querySelectorAll('.ptog').forEach(b=>{
     const t=document.getElementById(b.dataset.collapse);
     if(t)b.textContent=t.classList.contains('min')?'+':'–';
   });
 }
+/* reencuadra cuando cambia el espacio disponible */
+let refitT=0;
+function refit(){clearTimeout(refitT);refitT=setTimeout(()=>{invalidateRect();if(!dragging)fitView()},340)}
 
 /* ============================== UI ============================== */
 const $=s=>document.querySelector(s);
@@ -963,7 +1073,7 @@ const calloutEls={};
 CRITERIA.forEach(c=>{
   const b=document.createElement('button');
   b.className='callout';
-  b.innerHTML=`<span class="cname">${c.code} · ${c.name}</span><span class="cst">—</span>`;
+  b.innerHTML=`<span class="cname">${c.code}<span class="full"> · ${c.name}</span></span><span class="cst">—</span>`;
   b.addEventListener('click',()=>select(c.id));
   calloutsEl.appendChild(b);calloutEls[c.id]=b;
 });
@@ -1007,7 +1117,8 @@ steelBtn.addEventListener('click',()=>{
   steelOn=!steelOn;
   steelBtn.setAttribute('aria-pressed',steelOn);
   steelPanel.classList.toggle('on',steelOn);
-  applyVisual();
+  if(steelOn&&innerHeight<860)ledger.classList.add('min');
+  syncTogs();applyVisual();refit();
 });
 
 /* ============================== ESTADOS ============================== */
@@ -1029,12 +1140,12 @@ function setState(s){
   verdictEl.classList.toggle('on',s==='resultado');
   steelBtn.classList.toggle('on',s==='resultado');
   cajetin.classList.toggle('analizando',s==='analizando');
-  if(innerWidth<900){logEl.classList.toggle('min',s==='analizando');ledger.classList.toggle('min',s==='resultado')}
-  syncTogs();updateViewOffset();
+  if(innerWidth<1450)cajetin.classList.add('min');
+  syncTogs();refit();
   if(s!=='resultado'){closeDrawer();steelOn=false;steelBtn.setAttribute('aria-pressed','false');steelPanel.classList.remove('on')}
   if(s==='inicial'){setChip('En espera','');resetAnalysis();focusSite()}
   if(s==='analizando'){setChip('Analizando','analizando');resetAnalysis();analysisT=0.0001}
-  if(s==='resultado'){setChip('Análisis completo','resultado');completeAnalysis()}
+  if(s==='resultado'){setChip('Análisis completo','resultado');completeAnalysis();showHint()}
   if(s==='error'){setChip('Error de evidencia','error');toError()}
   applyVisual();
 }
@@ -1171,20 +1282,21 @@ function applyVisual(){
 
 /* callouts: posición y visibilidad */
 function updateCallouts(){
-  const w=innerWidth,h=innerHeight;
+  const w=innerWidth,h=innerHeight,FR=freeRect();
   CRITERIA.forEach(c=>{
     const el=calloutEls[c.id],M=modules[c.mod];
     const show=(state==='resultado')||(state==='analizando'&&doneMods.has(c.mod));
     if(!show){el.classList.remove('show');return}
     const v=M.anchor.clone().project(camera);
-    if(v.z>1){el.classList.remove('show');return}
-    el.style.left=((v.x*.5+.5)*w)+'px';
-    el.style.top=((-v.y*.5+.5)*h)+'px';
+    const sx=(v.x*.5+.5)*w,sy=(-v.y*.5+.5)*h;
+    // fuera de cámara o fuera del área libre de paneles: se oculta
+    if(v.z>1||sx<FR.L-40||sx>FR.R+40||sy<FR.T||sy>FR.B+30){el.classList.remove('show');return}
+    el.style.left=sx+'px';
+    el.style.top=sy+'px';
     el.classList.add('show');
     el.className='callout show '+(state==='analizando'?'c-draw':STATUS_CLS[c.status]);
     el.querySelector('.cst').textContent=state==='analizando'?'Leyendo…':c.st;
-    if(selected===c.id)el.querySelector('.cname').style.color='var(--tinta)';
-    else el.querySelector('.cname').style.color='';
+    el.classList.toggle('sel',selected===c.id);
   });
 }
 
@@ -1192,6 +1304,7 @@ function updateCallouts(){
 let clockTime=0,lastT=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-lastT)/1000);lastT=now;clockTime+=dt;
+  invalidateRect();
   tickAnalysis(dt);
   if(state==='analizando'||state==='error')applyVisual();
 
@@ -1230,7 +1343,7 @@ function resize(){
   const w=innerWidth,h=innerHeight;
   renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.updateProjectionMatrix();
-  updateViewOffset();
+  refit();
 }
 addEventListener('resize',resize);resize();
 
@@ -1238,12 +1351,19 @@ addEventListener('resize',resize);resize();
 document.querySelectorAll('.ptog').forEach(b=>b.addEventListener('click',e=>{
   e.stopPropagation();
   const t=document.getElementById(b.dataset.collapse);
-  if(t){t.classList.toggle('min');syncTogs();updateViewOffset()}
+  if(t){t.classList.toggle('min');syncTogs();refit()}
 }));
 $('#zoomIn').addEventListener('click',()=>{camGoal.radius=Math.max(16,camGoal.radius-8);lastInteract=clockTime});
 $('#zoomOut').addEventListener('click',()=>{camGoal.radius=Math.min(110,camGoal.radius+8);lastInteract=clockTime});
 $('#zoomHome').addEventListener('click',()=>{closeDrawer();focusSite();lastInteract=clockTime});
-$('#startBtn').addEventListener('click',()=>setState('analizando'));
+const navHint=$('#navHint');
+let hintT=0;
+function showHint(){
+  clearTimeout(hintT);navHint.classList.add('on');
+  hintT=setTimeout(()=>navHint.classList.remove('on'),5200);
+}
+canvas.addEventListener('pointerdown',()=>{clearTimeout(hintT);navHint.classList.remove('on')});
+$('#startBtn').addEventListener('click',()=>{setState('analizando');showHint()});
 $('#skipBtn').addEventListener('click',()=>setState('resultado'));
 $('#retryBtn').addEventListener('click',()=>setState('analizando'));
 $('#resetBtn2').addEventListener('click',()=>setState('inicial'));
