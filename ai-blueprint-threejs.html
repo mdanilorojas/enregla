@@ -321,6 +321,30 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 #states button.cur,#looks button.cur{background:var(--elev);color:var(--tinta);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 
 
+
+/* ---------- paneles colapsables ---------- */
+.hbtns{display:flex;align-items:center;gap:8px}
+.ptog{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:var(--gris2);font-size:14px;line-height:1;flex:none;font-weight:600}
+.ptog:hover{background:var(--hover);color:var(--tinta)}
+#ledger.min,#log.min{bottom:auto}
+#ledger.min #rows,#ledger.min footer,#log.min #logLines{display:none}
+#ledger.min header,#log.min header{border-bottom:none}
+#cajetin.min dl,#cajetin.min .note,#cajetin.min #progressRow{display:none}
+#cajetin.min .band{border-bottom:none}
+.vtog{position:absolute;top:10px;right:10px;z-index:2}
+#verdict.min #routes,#verdict.min .stamp-row p{display:none}
+#verdict.min .stamp-row{border-bottom:none;padding-right:46px}
+
+/* ---------- control de zoom ---------- */
+#zoomCtl{position:absolute;right:22px;top:50%;transform:translateY(-50%);z-index:22;
+  display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--hairline);
+  border-radius:14px;box-shadow:var(--sombra);backdrop-filter:blur(20px) saturate(1.8);padding:4px}
+#zoomCtl button{width:34px;height:34px;border-radius:10px;font-size:17px;color:var(--gris);
+  display:flex;align-items:center;justify-content:center}
+#zoomCtl button:hover{background:var(--hover);color:var(--tinta)}
+#zoomCtl #zoomHome{font-size:13px}
+
 /* ---------- estilo azul (cianotipo) ---------- */
 [data-look="azul"]{
   --fondo:#0e2440;--tinta:#e8f1f8;--gris:#b9cbdc;--gris2:#8aa5bf;--gris3:#5c7fa3;
@@ -340,6 +364,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
   #verdict{min-width:0;width:calc(100% - 44px);max-width:640px}
   #cajetin{display:none}
   #drawer{left:22px;top:auto;bottom:72px;max-height:46vh}
+}
+@media (max-width:760px){
+  #ledger,#log,#drawer,#steelPanel{width:calc(100% - 44px)}
+  #ledger,#log{bottom:auto;max-height:44vh}
+  #zoomCtl{top:auto;bottom:88px;transform:none}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01s!important;transition-duration:.01s!important}
@@ -378,8 +407,14 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
     <button data-st="error">Error</button>
   </nav>
 
+  <div id="zoomCtl" role="group" aria-label="Zoom de la escena">
+    <button id="zoomIn" aria-label="Acercar">+</button>
+    <button id="zoomHome" aria-label="Centrar obra">◎</button>
+    <button id="zoomOut" aria-label="Alejar">−</button>
+  </div>
+
   <aside id="ledger" aria-label="Tabla de evidencia">
-    <header><h2>Tabla de evidencia</h2><span>REV. GNG-03</span></header>
+    <header><h2>Tabla de evidencia</h2><span class="hbtns"><span>REV. GNG-03</span><button class="ptog" data-collapse="ledger" aria-label="Contraer tabla de evidencia">–</button></span></header>
     <div id="rows"></div>
     <footer><i>✓ comprobada</i><i>≈ inferencia LLM</i><i>? no verificable</i></footer>
   </aside>
@@ -387,7 +422,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
   <aside id="drawer" aria-label="Detalle de evidencia"></aside>
 
   <aside id="log" aria-label="Registro de análisis">
-    <header><h2>Registro de análisis</h2><button id="skipBtn">Saltar</button></header>
+    <header><h2>Registro de análisis</h2><span class="hbtns"><button id="skipBtn">Saltar</button><button class="ptog" data-collapse="log" aria-label="Contraer registro">–</button></span></header>
     <div id="logLines"></div>
   </aside>
 
@@ -406,7 +441,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
   </aside>
 
   <aside id="cajetin" aria-label="Cajetín del plano">
-    <div class="band"><span class="t">Cajetín</span><span class="lam">LÁM. GNG-01</span></div>
+    <div class="band"><span class="t">Cajetín</span><span class="hbtns"><span class="lam">LÁM. GNG-01</span><button class="ptog" data-collapse="cajetin" aria-label="Contraer cajetín">–</button></span></div>
     <div id="progressRow">
       <div id="plabel">Dibujando evidencia…</div>
       <div id="pbar"><i></i></div>
@@ -424,6 +459,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
   </aside>
 
   <section id="verdict" aria-label="Recomendación">
+    <button class="ptog vtog" data-collapse="verdict" aria-label="Contraer recomendación">–</button>
     <div class="stamp-row">
       <div id="stamp">GO CON RESERVAS</div>
       <p><b>Participar: sí, pero no en solitario.</b> La demanda de acero es núcleo comercial (E-03),
@@ -812,14 +848,29 @@ Object.values(modules).forEach(M=>{
 });
 
 /* ============================== CÁMARA ============================== */
-let theta=.65,phi=1.12,radius=52;
+let theta=.65,phi=1.12,radius=46;
 const target=new THREE.Vector3(0,2.2,0);
-const camGoal={theta:.65,phi:1.12,radius:52,target:new THREE.Vector3(0,2.2,0)};
+const camGoal={theta:.65,phi:1.12,radius:46,target:new THREE.Vector3(0,2.2,0)};
 let dragging=false,px=0,py=0,lastInteract=-99;
 
-canvas.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;canvas.classList.add('dragging');canvas.setPointerCapture(e.pointerId)});
-addEventListener('pointerup',()=>{dragging=false;canvas.classList.remove('dragging')});
+const touches=new Map();let pinchDist=0;
+canvas.addEventListener('pointerdown',e=>{
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  canvas.setPointerCapture(e.pointerId);
+  if(touches.size===2){const a=[...touches.values()];pinchDist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);dragging=false}
+  else{dragging=true;px=e.clientX;py=e.clientY;canvas.classList.add('dragging')}
+});
+function endPointer(e){touches.delete(e.pointerId);if(touches.size<2)pinchDist=0;
+  if(touches.size===0){dragging=false;canvas.classList.remove('dragging')}}
+addEventListener('pointerup',endPointer);
+addEventListener('pointercancel',endPointer);
 addEventListener('pointermove',e=>{
+  if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size===2){ // pinch para zoom
+    const a=[...touches.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+    if(pinchDist>0&&d>0)camGoal.radius=Math.min(110,Math.max(16,camGoal.radius*pinchDist/d));
+    pinchDist=d;lastInteract=clockTime;return;
+  }
   if(!dragging)return;
   camGoal.theta-=(e.clientX-px)*.005;
   camGoal.phi=Math.min(1.42,Math.max(.35,camGoal.phi-(e.clientY-py)*.004));
@@ -827,19 +878,41 @@ addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('wheel',e=>{
   e.preventDefault();
-  camGoal.radius=Math.min(95,Math.max(24,camGoal.radius+e.deltaY*.04));
+  camGoal.radius=Math.min(110,Math.max(16,camGoal.radius+e.deltaY*.06));
   lastInteract=clockTime;
 },{passive:false});
 
-function focusModule(key){
+const SITE=new THREE.Vector3(0,2.2,0);
+function focusModule(key,gentle){
   const M=modules[key];
-  camGoal.target.copy(M.center);
-  camGoal.radius=Math.max(24,M.radius*3.1);
-  camGoal.phi=1.05;
+  if(gentle){ // durante el análisis: mantener la obra completa encuadrada
+    camGoal.target.lerpVectors(SITE,M.center,.4);
+    camGoal.radius=46;camGoal.phi=1.08;
+  }else{
+    camGoal.target.copy(M.center);
+    camGoal.radius=Math.max(22,M.radius*3.1);
+    camGoal.phi=1.05;
+  }
   lastInteract=clockTime;
 }
 function focusSite(){
-  camGoal.target.set(0,2.2,0);camGoal.radius=52;camGoal.phi=1.12;
+  camGoal.target.copy(SITE);camGoal.radius=46;camGoal.phi=1.1;
+}
+/* desplaza el centro de proyección para compensar el panel izquierdo */
+function updateViewOffset(){
+  const w=innerWidth,h=innerHeight;
+  let dx=0;
+  if(w>1100){
+    const left=state==='analizando'?logEl:(state==='resultado'?ledger:null);
+    if(left&&!left.classList.contains('min'))dx=172;
+  }
+  camera.setViewOffset(w,h,-dx,0,w,h);
+}
+function syncTogs(){
+  document.querySelectorAll('.ptog').forEach(b=>{
+    const t=document.getElementById(b.dataset.collapse);
+    if(t)b.textContent=t.classList.contains('min')?'+':'–';
+  });
 }
 
 /* ============================== UI ============================== */
@@ -956,6 +1029,8 @@ function setState(s){
   verdictEl.classList.toggle('on',s==='resultado');
   steelBtn.classList.toggle('on',s==='resultado');
   cajetin.classList.toggle('analizando',s==='analizando');
+  if(innerWidth<900){logEl.classList.toggle('min',s==='analizando');ledger.classList.toggle('min',s==='resultado')}
+  syncTogs();updateViewOffset();
   if(s!=='resultado'){closeDrawer();steelOn=false;steelBtn.setAttribute('aria-pressed','false');steelPanel.classList.remove('on')}
   if(s==='inicial'){setChip('En espera','');resetAnalysis();focusSite()}
   if(s==='analizando'){setChip('Analizando','analizando');resetAnalysis();analysisT=0.0001}
@@ -1020,7 +1095,7 @@ function tickAnalysis(dt){
       loggedSteps.add(step.mod);
       rowEls[step.cid].classList.add('st-pend-run');
       rowEls[step.cid].querySelector('.st').textContent='Leyendo…';
-      focusModule(step.mod);
+      focusModule(step.mod,true);
       step.log.forEach(([src,txt,cls],j)=>{
         setTimeout(()=>{
           if(state!=='analizando')return;
@@ -1155,10 +1230,19 @@ function resize(){
   const w=innerWidth,h=innerHeight;
   renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.updateProjectionMatrix();
+  updateViewOffset();
 }
 addEventListener('resize',resize);resize();
 
 /* ============================== EVENTOS ============================== */
+document.querySelectorAll('.ptog').forEach(b=>b.addEventListener('click',e=>{
+  e.stopPropagation();
+  const t=document.getElementById(b.dataset.collapse);
+  if(t){t.classList.toggle('min');syncTogs();updateViewOffset()}
+}));
+$('#zoomIn').addEventListener('click',()=>{camGoal.radius=Math.max(16,camGoal.radius-8);lastInteract=clockTime});
+$('#zoomOut').addEventListener('click',()=>{camGoal.radius=Math.min(110,camGoal.radius+8);lastInteract=clockTime});
+$('#zoomHome').addEventListener('click',()=>{closeDrawer();focusSite();lastInteract=clockTime});
 $('#startBtn').addEventListener('click',()=>setState('analizando'));
 $('#skipBtn').addEventListener('click',()=>setState('resultado'));
 $('#retryBtn').addEventListener('click',()=>setState('analizando'));
