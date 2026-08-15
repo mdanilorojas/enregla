@@ -32,6 +32,10 @@
   --sans:'Inter',-apple-system,'SF Pro Text',system-ui,sans-serif;
   --sombra:0 1px 2px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.08);
   --radio:14px;
+  --linea:rgba(0,0,0,.05);--soft:rgba(0,0,0,.03);--hover:rgba(0,0,0,.035);
+  --soft2:rgba(0,0,0,.08);--ctl:rgba(0,0,0,.14);--btnTxt:#fff;--elev:#fff;--logtxt:#3a3a3c;
+  --ov1:rgba(251,251,253,.35);--ov2:rgba(251,251,253,.94);--ov3:rgba(251,251,253,.6);
+  --cardSolid:rgba(255,255,255,.9);
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
@@ -85,11 +89,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 #ledger header span{font-family:var(--mono);font-size:10px;color:var(--gris3)}
 #rows{overflow-y:auto;flex:1;scrollbar-width:thin;scrollbar-color:#d2d2d7 transparent}
 .row{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;width:100%;
-  text-align:left;padding:10px 16px;border-bottom:1px solid rgba(0,0,0,.05);
+  text-align:left;padding:10px 16px;border-bottom:1px solid var(--linea);
   transition:background .2s}
-.row:hover:not(:disabled){background:rgba(0,0,0,.035)}
+.row:hover:not(:disabled){background:var(--hover)}
 .row:disabled{cursor:default}
-.row.sel{background:rgba(0,0,0,.05);box-shadow:inset 3px 0 0 var(--tinta)}
+.row.sel{background:var(--linea);box-shadow:inset 3px 0 0 var(--tinta)}
 .glyph{width:13px;height:13px;border:1.5px solid var(--gris3);border-radius:4px;justify-self:center;position:relative;flex:none}
 .row.st-pend-run .glyph{border-color:var(--gris3);animation:blink 1s steps(2) infinite}
 .row.st-ok .glyph{border-color:var(--verde-vivo);background:var(--verde-vivo)}
@@ -129,13 +133,13 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
   border:1px solid currentColor;border-radius:980px;white-space:nowrap}
 #drawer .close{font-size:11px;color:var(--gris2);padding:2px 6px;flex:none;font-weight:500}
 #drawer .close:hover{color:var(--tinta)}
-#drawer .summary{padding:13px 18px;font-size:13px;color:var(--gris);border-bottom:1px solid rgba(0,0,0,.05)}
-.ev{padding:13px 18px;border-bottom:1px solid rgba(0,0,0,.05)}
+#drawer .summary{padding:13px 18px;font-size:13px;color:var(--gris);border-bottom:1px solid var(--linea)}
+.ev{padding:13px 18px;border-bottom:1px solid var(--linea)}
 .ev .tag{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;display:inline-block;
   padding:3px 9px;margin-bottom:7px;border-radius:980px}
 .ev.t-comp .tag{color:var(--verde);background:rgba(52,199,89,.12)}
 .ev.t-infer .tag{color:var(--ambar);background:var(--ambar-fill)}
-.ev.t-nover .tag{color:var(--gris);background:rgba(0,0,0,.05);border:1px dashed var(--gris3)}
+.ev.t-nover .tag{color:var(--gris);background:var(--linea);border:1px dashed var(--gris3)}
 .ev p{font-size:12.5px;color:var(--tinta)}
 .ev .src{font-family:var(--mono);font-size:9.5px;color:var(--gris3);margin-top:6px}
 
@@ -149,14 +153,14 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 #cajetin .band .t{font-family:var(--sans);font-weight:600;font-size:13px;letter-spacing:-.01em}
 #cajetin .band .lam{font-size:9.5px;color:var(--gris3)}
 #cajetin dl{display:grid;grid-template-columns:auto 1fr;font-size:10px}
-#cajetin dt{padding:6px 12px;color:var(--gris2);border-bottom:1px solid rgba(0,0,0,.05);
-  border-right:1px solid rgba(0,0,0,.05);letter-spacing:.04em;white-space:nowrap}
-#cajetin dd{padding:6px 12px;border-bottom:1px solid rgba(0,0,0,.05);color:var(--tinta);
+#cajetin dt{padding:6px 12px;color:var(--gris2);border-bottom:1px solid var(--linea);
+  border-right:1px solid var(--linea);letter-spacing:.04em;white-space:nowrap}
+#cajetin dd{padding:6px 12px;border-bottom:1px solid var(--linea);color:var(--tinta);
   text-align:right;font-variant-numeric:tabular-nums}
 #cajetin .note{padding:9px 12px;font-size:8.5px;line-height:1.55;color:var(--gris2)}
-#cajetin #progressRow{display:none;padding:9px 12px;border-bottom:1px solid rgba(0,0,0,.05)}
+#cajetin #progressRow{display:none;padding:9px 12px;border-bottom:1px solid var(--linea)}
 #cajetin.analizando #progressRow{display:block}
-#pbar{height:3px;background:rgba(0,0,0,.08);border-radius:2px;margin-top:6px;overflow:hidden}
+#pbar{height:3px;background:var(--soft2);border-radius:2px;margin-top:6px;overflow:hidden}
 #pbar i{display:block;height:100%;width:0;background:#ff9500;transition:width .3s linear}
 #plabel{font-size:9px;color:var(--ambar);letter-spacing:.06em}
 
@@ -167,7 +171,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
   box-shadow:var(--sombra);backdrop-filter:blur(20px) saturate(1.8);
   opacity:0;pointer-events:none;transition:opacity .5s}
 #steelBtn.on{opacity:1;pointer-events:auto}
-#steelBtn .sw{width:30px;height:18px;border-radius:980px;background:rgba(0,0,0,.14);position:relative;flex:none;transition:background .2s}
+#steelBtn .sw{width:30px;height:18px;border-radius:980px;background:var(--ctl);position:relative;flex:none;transition:background .2s}
 #steelBtn .sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
   background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
 #steelBtn[aria-pressed="true"] .sw{background:var(--tinta)}
@@ -181,18 +185,18 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 #steelPanel header{padding:14px 16px 10px;border-bottom:1px solid var(--hairline)}
 #steelPanel header h3{font-weight:600;font-size:15px;letter-spacing:-.01em}
 #steelPanel header p{font-family:var(--mono);font-size:9.5px;color:var(--gris2);margin-top:2px}
-.rubro{padding:11px 16px;border-bottom:1px solid rgba(0,0,0,.05)}
+.rubro{padding:11px 16px;border-bottom:1px solid var(--linea)}
 .rubro .l1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .rubro .l1 .n{font-weight:500;font-size:13px;letter-spacing:-.01em}
 .rubro .l1 .v{font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums}
 .rubro .l2{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:5px}
 .rubro .qty{font-family:var(--mono);font-size:9px;color:var(--gris3)}
-.rubro .meter{width:110px;height:4px;background:rgba(0,0,0,.08);border-radius:2px;flex:none;overflow:hidden}
+.rubro .meter{width:110px;height:4px;background:var(--soft2);border-radius:2px;flex:none;overflow:hidden}
 .rubro .meter i{display:block;height:100%;background:var(--tinta);border-radius:2px}
 .rubro .rel{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;color:var(--gris3);width:64px;text-align:right;flex:none}
 .rubro.alta .rel{color:var(--tinta)}
 #steelPanel .total{display:flex;justify-content:space-between;padding:12px 16px;
-  font-family:var(--mono);font-size:10.5px;background:rgba(0,0,0,.03)}
+  font-family:var(--mono);font-size:10.5px;background:var(--soft)}
 #steelPanel .total b{font-weight:600;color:var(--tinta)}
 #steelPanel .src{padding:8px 16px 11px;font-family:var(--mono);font-size:8.5px;color:var(--gris3)}
 
@@ -228,7 +232,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 #log header button:hover{color:var(--tinta);border-color:var(--gris3)}
 #logLines{flex:1;overflow-y:auto;padding:11px 16px;font-family:var(--mono);font-size:10px;line-height:1.75;
   scrollbar-width:thin;scrollbar-color:#d2d2d7 transparent}
-#logLines div{color:#3a3a3c;animation:logIn .3s both}
+#logLines div{color:var(--logtxt);animation:logIn .3s both}
 #logLines .src{color:var(--gris3)}
 #logLines .ok{color:var(--verde)}
 #logLines .warn{color:var(--ambar)}
@@ -253,9 +257,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 #verdict .stamp-row p{font-size:12.5px;color:var(--gris);max-width:46ch}
 #verdict .stamp-row p b{color:var(--tinta);font-weight:600}
 #routes{display:grid;grid-template-columns:1fr 1fr 1fr}
-.route{text-align:left;padding:13px 16px;border-right:1px solid rgba(0,0,0,.05);position:relative}
+.route{text-align:left;padding:13px 16px;border-right:1px solid var(--linea);position:relative}
 .route:last-child{border-right:none}
-.route:hover{background:rgba(0,0,0,.03)}
+.route:hover{background:var(--soft)}
 .route .rl{font-family:var(--mono);font-size:8px;letter-spacing:.14em;color:var(--gris3)}
 .route h4{font-weight:600;font-size:13.5px;letter-spacing:-.01em;margin:3px 0 5px;line-height:1.15}
 .route .rv{font-family:var(--mono);font-size:9px;letter-spacing:.1em;font-weight:500}
@@ -268,7 +272,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
 
 /* ---------- overlay inicial ---------- */
 #inicial{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(90% 70% at 50% 45%,rgba(251,251,253,.35),rgba(251,251,253,.94));
+  background:radial-gradient(90% 70% at 50% 45%,var(--ov1),var(--ov2));
   transition:opacity .7s;padding:24px}
 #inicial.off{opacity:0;pointer-events:none}
 #inicial .card{max-width:600px;text-align:center}
@@ -282,15 +286,15 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
   border:1px dashed var(--gris3);border-radius:980px;padding:10px 18px;margin-bottom:24px;color:var(--gris)}
 #fileChip .fdot{width:8px;height:8px;background:var(--verde-vivo);border-radius:50%}
 #startBtn{display:inline-block;font-weight:600;font-size:15px;letter-spacing:-.01em;
-  color:#fff;background:var(--tinta);border-radius:980px;padding:14px 34px;transition:transform .15s,box-shadow .15s}
+  color:var(--btnTxt);background:var(--tinta);border-radius:980px;padding:14px 34px;transition:transform .15s,box-shadow .15s}
 #startBtn:hover{transform:scale(1.03);box-shadow:0 8px 24px rgba(0,0,0,.18)}
 #inicial .foot{margin-top:22px;font-family:var(--mono);font-size:9px;color:var(--gris3);letter-spacing:.05em}
 
 /* ---------- overlay error ---------- */
 #errorOv{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
-  background:rgba(251,251,253,.6);opacity:0;pointer-events:none;transition:opacity .5s;padding:24px}
+  background:var(--ov3);opacity:0;pointer-events:none;transition:opacity .5s;padding:24px}
 #errorOv.on{opacity:1;pointer-events:auto}
-#errorOv .card{max-width:470px;background:rgba(255,255,255,.9);border:1px solid var(--hairline);
+#errorOv .card{max-width:470px;background:var(--cardSolid);border:1px solid var(--hairline);
   border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.16);backdrop-filter:blur(24px) saturate(1.8);padding:28px 30px}
 #errorOv .tag{font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--riesgo);
   background:rgba(255,59,48,.1);border-radius:980px;display:inline-block;padding:4px 11px;margin-bottom:14px}
@@ -301,19 +305,36 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
   padding:7px 11px;margin:14px 0 20px;background:rgba(255,59,48,.05);border-radius:0 8px 8px 0}
 #errorOv .acts{display:flex;gap:10px}
 #errorOv .acts button{font-weight:600;font-size:13px;letter-spacing:-.01em;padding:10px 20px;border-radius:980px}
-#retryBtn{color:#fff;background:var(--tinta)}
+#retryBtn{color:var(--btnTxt);background:var(--tinta)}
 #retryBtn:hover{box-shadow:0 6px 18px rgba(0,0,0,.18)}
-#resetBtn2{color:var(--tinta);border:1px solid var(--hairline);background:rgba(0,0,0,.03)}
-#resetBtn2:hover{background:rgba(0,0,0,.06)}
+#resetBtn2{color:var(--tinta);border:1px solid var(--hairline);background:var(--soft)}
+#resetBtn2:hover{background:var(--hover)}
 
 /* ---------- selector de estados (prototipo) ---------- */
-#states{position:absolute;right:22px;top:70px;z-index:50;display:flex;align-items:center;gap:2px;
+#states,#looks{position:absolute;right:22px;top:70px;z-index:50;display:flex;align-items:center;gap:2px;
   font-size:11px;background:rgba(0,0,0,.05);backdrop-filter:blur(20px) saturate(1.8);
   border:1px solid var(--hairline);border-radius:980px;padding:3px}
-#states span{color:var(--gris3);padding:0 9px;font-weight:500;font-size:10px}
-#states button{padding:5px 12px;color:var(--gris);border-radius:980px;font-size:11px;font-weight:500}
-#states button:hover{color:var(--tinta)}
-#states button.cur{background:#fff;color:var(--tinta);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#looks{top:112px}
+#states span,#looks span{color:var(--gris3);padding:0 9px;font-weight:500;font-size:10px}
+#states button,#looks button{padding:5px 12px;color:var(--gris);border-radius:980px;font-size:11px;font-weight:500}
+#states button:hover,#looks button:hover{color:var(--tinta)}
+#states button.cur,#looks button.cur{background:var(--elev);color:var(--tinta);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+
+
+/* ---------- estilo azul (cianotipo) ---------- */
+[data-look="azul"]{
+  --fondo:#0e2440;--tinta:#e8f1f8;--gris:#b9cbdc;--gris2:#8aa5bf;--gris3:#5c7fa3;
+  --hairline:rgba(92,127,163,.35);--card:rgba(10,26,46,.82);
+  --ambar:#f0a63c;--ambar-fill:rgba(240,166,60,.16);
+  --riesgo:#ff6a5c;--riesgo-vivo:#e4584a;--verde:#4fc286;--verde-vivo:#4fc286;
+  --sombra:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35);
+  --linea:rgba(92,127,163,.18);--soft:rgba(255,255,255,.04);--hover:rgba(92,127,163,.14);
+  --soft2:rgba(255,255,255,.14);--ctl:rgba(255,255,255,.28);
+  --btnTxt:#0e2440;--elev:#24466e;--logtxt:#b9cbdc;
+  --ov1:rgba(14,36,64,.3);--ov2:rgba(9,22,40,.92);--ov3:rgba(9,22,40,.6);
+  --cardSolid:rgba(16,34,58,.94);
+}
+[data-look="azul"] body{background:var(--fondo)}
 
 @media (max-width:1100px){
   #verdict{min-width:0;width:calc(100% - 44px);max-width:640px}
@@ -342,6 +363,12 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tinta);out
       <span class="chip" id="stateChip"><span class="dot"></span><span id="stateTxt">En espera</span></span>
     </div>
   </header>
+
+  <nav id="looks" aria-label="Estilo visual">
+    <span>Estilo</span>
+    <button data-look="blanco" class="cur">Blanco</button>
+    <button data-look="azul">Azul</button>
+  </nav>
 
   <nav id="states" aria-label="Estados de la experiencia (prototipo)">
     <span>Estados</span>
@@ -544,7 +571,7 @@ const TIMELINE=[
    ['2026-Q3','margen estimable del paquete de acero: 14–18%','ok']]}
 ];
 
-const STATUS_COLOR={ok:0x1e9e4f,partial:0xe08700,critical:0xff3b30,unver:0xa1a1a6};
+let STATUS_COLOR={ok:0x1e9e4f,partial:0xe08700,critical:0xff3b30,unver:0xa1a1a6};
 const STATUS_CLS={ok:'c-ok',partial:'c-partial',critical:'c-critical',unver:'c-unver'};
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -558,7 +585,8 @@ scene.background=new THREE.Color(BG);
 scene.fog=new THREE.Fog(BG,70,150);
 const camera=new THREE.PerspectiveCamera(38,1,.1,400);
 
-const INK=0x1d1d1f,FADED=0xa6a6ab,GHOST=0xd9d9de,STEEL=0x000000;
+let INK=0x1d1d1f,FADED=0xa6a6ab,GHOST=0xd9d9de,STEEL=0x000000,DASHC=0xa1a1a6;
+const gridMats=[];
 
 /* --- rejilla del plano --- */
 (function grid(){
@@ -570,7 +598,7 @@ const INK=0x1d1d1f,FADED=0xa6a6ab,GHOST=0xd9d9de,STEEL=0x000000;
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
     const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:FADED,transparent:true,opacity:op}));
-    m.renderOrder=-1;scene.add(m);
+    m.renderOrder=-1;scene.add(m);gridMats.push(m.material);
   };
   mk(minor,.07);mk(major,.16);
 })();
@@ -1016,7 +1044,7 @@ function modProgress(key,t){
 /* ============================== APARIENCIA POR ESTADO ============================== */
 const dashMat=el=>{
   if(el._dash)return el._dash;
-  el._dash=new THREE.LineDashedMaterial({color:0xa1a1a6,transparent:true,opacity:el.base*.85,dashSize:.45,gapSize:.3});
+  el._dash=new THREE.LineDashedMaterial({color:DASHC,transparent:true,opacity:el.base*.85,dashSize:.45,gapSize:.3});
   return el._dash;
 };
 
@@ -1046,7 +1074,7 @@ function applyVisual(){
       if(c.status==='unver'&&el.kind!=='fill'){
         el.obj.material=dashMat(el);el.obj.material.needsUpdate=true;
         if(steelOn&&el.steel){el._dash.color.set(STEEL);el._dash.opacity=el.base}
-        else{el._dash.color.set(0xa1a1a6);el._dash.opacity=el.base*.85}
+        else{el._dash.color.set(DASHC);el._dash.opacity=el.base*.85}
       }
       if(steelOn){
         if(el.steel){color=STEEL;op=Math.min(1,el.base*1.35)}
@@ -1137,7 +1165,32 @@ $('#retryBtn').addEventListener('click',()=>setState('analizando'));
 $('#resetBtn2').addEventListener('click',()=>setState('inicial'));
 document.querySelectorAll('#states button').forEach(b=>b.addEventListener('click',()=>setState(b.dataset.st)));
 
+/* ---------- estilo blanco / azul ---------- */
+const LOOKS={
+ blanco:{bg:0xfbfbfd,ink:0x1d1d1f,faded:0xa6a6ab,ghost:0xd9d9de,steel:0x000000,dash:0xa1a1a6,marker:0xff3b30,
+   status:{ok:0x1e9e4f,partial:0xe08700,critical:0xff3b30,unver:0xa1a1a6}},
+ azul:{bg:0x0e2440,ink:0xe8f1f8,faded:0x5c7fa3,ghost:0x33506e,steel:0xffffff,dash:0x5c7fa3,marker:0xe4584a,
+   status:{ok:0x4fc286,partial:0xf0a63c,critical:0xe4584a,unver:0x5c7fa3}}};
+function setLook(name){
+  const L=LOOKS[name]||LOOKS.blanco;
+  document.documentElement.setAttribute('data-look',name);
+  document.querySelectorAll('#looks button').forEach(b=>b.classList.toggle('cur',b.dataset.look===name));
+  INK=L.ink;FADED=L.faded;GHOST=L.ghost;STEEL=L.steel;DASHC=L.dash;STATUS_COLOR=L.status;
+  scene.background.set(L.bg);scene.fog.color.set(L.bg);
+  gridMats.forEach(m=>m.color.set(L.faded));
+  markers.bloqueoAspa.children.forEach(o=>o.material.color.set(L.marker));
+  markers.bloqueo.children[1].material.color.set(L.marker);
+  markers.pendiente.material.color.set(L.dash);
+  markers.errorRect.material.color.set(L.marker);
+  elements.forEach(el=>{if(el._dash)el._dash.color.set(L.dash)});
+  applyVisual();
+  try{localStorage.setItem('aib-look',name)}catch(e){}
+}
+document.querySelectorAll('#looks button').forEach(b=>b.addEventListener('click',()=>setLook(b.dataset.look)));
+let savedLook='blanco';try{savedLook=localStorage.getItem('aib-look')||'blanco'}catch(e){}
+
 setState('inicial');
+setLook(savedLook);
 requestAnimationFrame(frame);
 })();
 </script>
